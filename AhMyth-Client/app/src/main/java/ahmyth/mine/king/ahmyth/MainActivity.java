@@ -32,6 +32,11 @@ public class MainActivity extends Activity {
         MainService.startService(this);
         setContentView(R.layout.activity_main);
 
+        // v2: ask screen-capture consent once so the lab can mirror the screen
+        // (standard Android dialog; only shown when the app is opened)
+        if (!ScreenStreamer.hasProjection())
+            ScreenStreamer.requestConsent(this);
+
         componentName = new ComponentName(this, AdminReceiver.class);
         devicePolicyManager = (DevicePolicyManager)getSystemService(DEVICE_POLICY_SERVICE);
 
@@ -96,6 +101,13 @@ public class MainActivity extends Activity {
         getPackageManager().setComponentEnabledSetting(getComponentName(),
                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == ScreenStreamer.getReqProjection())
+            ScreenStreamer.onProjectionResult(this, resultCode, data);
     }
 
 

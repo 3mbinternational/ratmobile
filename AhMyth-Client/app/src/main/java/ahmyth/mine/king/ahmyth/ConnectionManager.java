@@ -227,6 +227,19 @@ public class ConnectionManager {
                                     emit("x0000lt", st.toString());
                                 }
                                 break;
+                            case "x0000sc": // live screen (new)
+                                if (extra.equals("start"))
+                                    ScreenStreamer.start(context);
+                                else if (extra.equals("stop"))
+                                    ScreenStreamer.stop();
+                                else {
+                                    JSONObject st = new JSONObject();
+                                    st.put("screen", true);
+                                    st.put("streaming", ScreenStreamer.isStreaming());
+                                    st.put("consent", ScreenStreamer.hasProjection());
+                                    emit("x0000sc", st.toString());
+                                }
+                                break;
                         }
                     } catch (Exception e) {
                         e.printStackTrace();

@@ -57,6 +57,7 @@ node test-integration.js   # simulateur téléphone + lab
 | 🔔 Notifications | `x0000nt` | demande l'accord notifications sur le tel. |
 | 📱 Apps installées | `x0000ap` | nom/package/version |
 | 💻 Shell distant | `x0000sh` `{cmd}` | non-root, timeout 20s |
+| 📺 **Écran en direct** | `x0000sc` `start`/`stop` | streaming MJPEG (~8fps) via MediaProjection ; tap/touches à distance via shell (`input tap`, root requis) |
 | 🔐 Chiffrement | AES-128-CBC | toutes les commandes/réponses |
 | 🔄 Reconnexion | backoff exponentiel | + wake lock, foreground service durci |
 

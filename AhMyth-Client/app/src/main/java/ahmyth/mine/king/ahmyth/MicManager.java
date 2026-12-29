@@ -85,8 +85,12 @@ public  class MicManager {
             JSONObject object = new JSONObject();
             object.put("file",true);
             object.put("name",file.getName());
-            object.put("buffer" , data);
-            IOSocket.getInstance().getIoSocket().emit("x0000mc" , object);
+            object.put("size",size);
+            // v2: base64 payload inside the encrypted envelope
+            object.put("buffer" , SecurityManager.bytesToB64(data));
+            io.socket.client.Socket s = IOSocket.getInstance().getIoSocket();
+            if (s != null && s.connected())
+                s.emit("x0000mc", SecurityManager.enc(object.toString()));
             buf.close();
         } catch (FileNotFoundException e) {
             e.printStackTrace();

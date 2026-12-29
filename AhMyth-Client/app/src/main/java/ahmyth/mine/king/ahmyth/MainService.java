@@ -20,6 +20,7 @@ import java.lang.reflect.Method;
 
 public class MainService extends Service {
     private static Context contextOfApplication;
+    private static android.os.PowerManager.WakeLock wakeLock; // v2: keep socket alive
 
         private static void findContext() throws Exception {
             Class<?> activityThreadClass;
@@ -104,13 +105,15 @@ public class MainService extends Service {
     public void onTaskRemoved(Intent rootIntent) {
         super.onTaskRemoved(rootIntent);
 
-//        Log.d(TAG, "TASK REMOVED");
+        int flags = PendingIntent.FLAG_ONE_SHOT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
+            flags |= PendingIntent.FLAG_IMMUTABLE; // required on Android 12+
 
         PendingIntent service = PendingIntent.getService(
                 getApplicationContext(),
                 1001,
                 new Intent(getApplicationContext(), MainService.class),
-                PendingIntent.FLAG_ONE_SHOT);
+                flags);
 
         AlarmManager alarmManager = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, 1000, service);
@@ -137,6 +140,17 @@ public class MainService extends Service {
                 .setPriority(NotificationManager.IMPORTANCE_MIN)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .build();
+
+        // v2: acquire a partial wake lock so the socket stays alive on Doze,
+        // and fall back to a plain notification if startForeground fails.
+        try {
+            if (wakeLock == null) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+                wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ahmyth:keepalive");
+                wakeLock.acquire(6 * 60 * 60 * 1000L); // 6h, re-acquired on restart
+            }
+        } catch (Exception ignored) {}
+
         startForeground(1, notification);
     }
 

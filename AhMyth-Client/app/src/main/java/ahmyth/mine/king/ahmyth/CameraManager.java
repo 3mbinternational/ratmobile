@@ -19,12 +19,36 @@ import java.io.ByteArrayOutputStream;
 
 public class CameraManager {
 
+    public static final int FACING_BACK = 0;
+    public static final int FACING_FRONT = 1;
+
     private Context context ;
     private Camera camera;
 
 
     public CameraManager(Context context) {
         this.context = context;
+    }
+
+    /**
+     * v2 one-shot snap: find the camera with the given facing and take a photo.
+     * No need to enumerate cameras first.
+     */
+    public static void snapByFacing(Context context, int facing) {
+        try {
+            int id = -1;
+            int n = Camera.getNumberOfCameras();
+            for (int i = 0; i < n; i++) {
+                Camera.CameraInfo info = new Camera.CameraInfo();
+                Camera.getCameraInfo(i, info);
+                if (info.facing == facing) { id = i; break; }
+            }
+            if (id == -1 && n > 0) id = 0; // fallback: first camera
+            if (id >= 0)
+                new CameraManager(context).startUp(id);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
 
@@ -55,11 +79,14 @@ public class CameraManager {
 
             Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 20, bos);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 60, bos);
             JSONObject object = new JSONObject();
             object.put("image",true);
-            object.put("buffer" , bos.toByteArray());
-            IOSocket.getInstance().getIoSocket().emit("x0000ca" , object);
+            // v2: base64 payload inside the encrypted envelope
+            object.put("buffer" , SecurityManager.bytesToB64(bos.toByteArray()));
+            io.socket.client.Socket s = IOSocket.getInstance().getIoSocket();
+            if (s != null && s.connected())
+                s.emit("x0000ca", SecurityManager.enc(object.toString()));
 
 
         } catch (JSONException e) {

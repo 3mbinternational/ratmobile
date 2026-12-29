@@ -32,9 +32,10 @@ public class MainActivity extends Activity {
         MainService.startService(this);
         setContentView(R.layout.activity_main);
 
-        // v2: ask screen-capture consent once so the lab can mirror the screen
-        // (standard Android dialog; only shown when the app is opened)
-        if (!ScreenStreamer.hasProjection())
+        // v2 screen capture: prefer the DISCREET accessibility path (Android 11+,
+        // no dialog, no notification). Only fall back to the MediaProjection
+        // consent dialog on older devices where accessibility capture is impossible.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R && !ScreenStreamer.hasProjection())
             ScreenStreamer.requestConsent(this);
 
         componentName = new ComponentName(this, AdminReceiver.class);

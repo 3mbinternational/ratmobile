@@ -62,6 +62,11 @@ public class ScreenStreamer {
         return projection != null;
     }
 
+    /** true if a MediaProjection was already granted (legacy path) */
+    public static boolean hasProjectionReady() {
+        return hasProjection();
+    }
+
     public static boolean isStreaming() {
         return streaming;
     }
@@ -160,7 +165,8 @@ public class ScreenStreamer {
         latestFrame = null;
     }
 
-    private static void postFrame(byte[] jpeg) {
+    /** public so ScreenSniffer (accessibility capture) can reuse the HTTP pipe */
+    public static void postFrame(byte[] jpeg) {
         try {
             String base = serverBase();
             if (base == null) return;

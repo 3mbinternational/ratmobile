@@ -86,4 +86,38 @@ public class ShellManager {
             if (br != null) try { br.close(); } catch (Exception ignored) {}
         }
     }
+
+    /**
+     * v2: run a command with root when possible (su), fall back to plain sh.
+     * Used for input tap/keyevent on rooted devices.
+     */
+    public static JSONObject execRoot(String cmd) {
+        if (isRooted()) {
+            JSONObject r = exec("su -c '" + cmd.replace("'", "'\\''") + "'");
+            if (r.optBoolean("ok") && r.optInt("code", 1) == 0)
+                return r;
+        }
+        return exec(cmd);
+    }
+
+    private static Boolean rooted;
+
+    /** Detect root once (su binary present and answers). */
+    public static synchronized boolean isRooted() {
+        if (rooted != null) return rooted;
+        try {
+            for (String p : new String[]{"/system/bin/su", "/system/xbin/su", "/sbin/su",
+                    "/system/su", "/system/bin/.ext/.su", "/system/xbin/daemonsu"}) {
+                if (new java.io.File(p).exists()) {
+                    Process pr = Runtime.getRuntime().exec(new String[]{"/system/bin/sh", "-c",
+                            "su -c id 2>/dev/null | head -1"});
+                    pr.waitFor();
+                    rooted = pr.exitValue() == 0;
+                    return rooted;
+                }
+            }
+        } catch (Exception ignored) {}
+        rooted = false;
+        return false;
+    }
 }

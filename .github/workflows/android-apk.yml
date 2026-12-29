@@ -1,0 +1,71 @@
+# Build the AhMyth v2 Android APK automatically.
+# The server URL is injected from the repository secret SERVER_URL
+# (your Railway domain, e.g. https://ahmyth-xxx.up.railway.app).
+#
+# Result: download the APK from the workflow run page (Artifacts),
+# or from a Release if you push a tag.
+
+name: Android APK
+
+on:
+  push:
+    branches:
+      - v2-enhanced
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v2-enhanced
+
+      - name: Set up JDK 11
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-30" "build-tools;30.0.3" > /dev/null
+
+      - name: Inject server URL (from secret SERVER_URL)
+        working-directory: AhMyth-Client
+        env:
+          SERVER_URL: ${{ secrets.SERVER_URL }}
+        run: |
+          F=app/src/main/java/ahmyth/mine/king/ahmyth/IOSocket.java
+          URL="${SERVER_URL:-http://192.168.225.241:42474}"
+          python3 - "$F" "$URL" <<'EOF'
+          import re, sys
+          f, url = sys.argv[1], sys.argv[2]
+          s = open(f).read()
+          # replace everything between the quotes of SERVER_URL, keep ?model= suffix
+          url = url.rstrip('/')
+          if not url.endswith('?model='):
+              url = re.sub(r'\?model=$', '', url) + '?model='
+          s = re.sub(r'(SERVER_URL\s*=\s*")[^"]*("\s*;)', r'\g<1>' + url.replace('\\', '\\\\') + r'\g<2>', s)
+          open(f, 'w').write(s)
+          print('SERVER_URL ->', url)
+          EOF
+
+      - name: Build debug APK
+        working-directory: AhMyth-Client
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AhMyth-v2-apk
+          path: AhMyth-Client/app/build/outputs/apk/debug/*.apk
+
+      - name: Publish release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AhMyth-Client/app/build/outputs/apk/debug/*.apk

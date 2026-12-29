@@ -19,13 +19,11 @@ public class IOSocket {
     private io.socket.client.Socket ioSocket;
 
     // ================= =============================================
-    //  CHANGE THIS URL to your server (local IP or Railway domain)
-    //  e.g. "https://your-app.up.railway.app"
-    //  NOTE: keep the "?model=..." suffix — the APK builder replaces
-    //        only the scheme://host:part before it.
+    //  The CI workflow replaces the URL below automatically using the
+    //  GitHub repository secret "SERVER_URL" (e.g. your Railway domain).
+    //  Keep this on ONE line and keep the "?model=" suffix!
     // ================================================================
-    public static final String SERVER_URL =
-            "http://192.168.225.241:42474?model=";
+    public static final String SERVER_URL = "http://192.168.225.241:42474?model=";
 
     private IOSocket() {
         try {
